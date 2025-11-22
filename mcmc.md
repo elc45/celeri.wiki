@@ -1,17 +1,16 @@
-In addition to the point estimate solutions afforded by optimization, `celeri` also provides uncertainty 
-quantification via Markov Chain Monte Carlo (MCMC). In this paradigm, parameters of interest $\theta$ are 
-given prior distributions, $p(\theta)$ which are then modified to become *posterior* distributions, after 
-taking into account observed data. This method provides an entire probability distribution over the parameters 
-of interest, thereby quantifying the uncertainty around the estimates returned by the model. The model is composed 
-of two parts: the prior, denoted $p(\theta)$, and a *likelihood* $p(x | \theta)$, where $x$ are the observed data. 
-Multiplying these two components together constitutes the *forward model* $p(x|\theta)p(\theta)$, which describes the 
-full data generating process. The MCMC sampler uses this expression to draw from the posterior distribution. 
+In addition to the point estimates afforded by optimization, `celeri` also provides uncertainty 
+quantification via Markov Chain Monte Carlo (MCMC) with a probabilistic model. In this model, parameters 
+of interest $\theta$ are given a joint prior distribution, $p(\theta)$, which is then combined with the 
+observed data to become a *posterior* distribution. Having a probability distribution over the parameters 
+of interest is what quantifies the uncertainty around the estimates returned by the model. The model is 
+composed of two parts: the prior, denoted $p(\theta)$, and a *likelihood* $p(x | \theta)$, corresponding 
+to the likelihood of observing data $x$ given  parameter values $\theta$. Multiplying these two components 
+together constitutes the (unnormalized) posterior density $p(x|\theta)p(\theta)$, which describes the full data generating 
+process in the Bayesian paradigm: first, parameter values are drawn from the prior, and subsequently, 
+observations are drawn from the data distribution conditioned on those parameter values. 
 
-The geophysical forward model in `celeri` provides maps from geodynamic parameters
-to predicted ground velocities at GPS stations.
-
-Mathematically, if $\theta$ denotes the vector of parameters, the predicted
-velocity field at all $N$ stations is
+The geophysical *forward model* in `celeri` maps the geodynamic parameters (state vector)
+to predicted ground velocities at GPS stations. The predicted velocity field at the $N$ stations is
 
 $$
 v_\text{total}(\theta) \in \mathbb{R}^{2N},
@@ -21,53 +20,34 @@ where each station contributes two observed components (east and north).
 
 The state vector $\theta$ is assembled from multiple physical sources
 (strain rates, block rotations, Mogi sources, elastic slip, etc.),
-each contributing additively to the total expected velocity.
+each contributing additively to the total expected velocity:
 
 $$
 v_\text{total}(\theta) = v_\text{strain} + v_\text{rot} + v_\text{rot,okada} + v_\text{mogi} + v_\text{elastic}.
 $$
 
 The velocity components are built from linear maps $O_\text{strain}$, $O_\text{rot}$, $O_\text{rot,okada}$, $O_\text{mogi}$, and $O_\text{kinematic,fault}$ that encode
-elastic properties.
-These linear maps don't depend on the parameters $\theta$ and are
-precomputed by `celeri`.
+elastic properties. These linear maps don't depend on $\theta$ and are precomputed by `celeri`.
 
-This decomposes $v_\text{total}(\theta)$ into a sum
+$v_\text{total}(\theta)$ decomposes into a sum
 
 $$
-v_\text{total}(\theta) = O_\text{strain} \\, \theta_\text{strain} + O_\text{rot} \\, \theta_\text{rot} + \cdots % O_\text{rot,okada} \\, \theta_\text{rot} + O_\text{mogi} \\, \theta_\text{mogi} + v_\text{elastic}.
+v_\text{total}(\theta) = O_\text{strain} \\, \theta_\text{strain} + O_\text{rot} \\, \theta_\text{rot} + \cdots
 $$
 
-The $v_\text{elastic}$ component is more elaborate and is described below.
-
-### Uncertainty model
-
-The PyMC uncertainty model turns this deterministic forward map into a probabilistic model
-for inference.
-
-#### Observations
-At $N$ GPS sites we observe noisy velocities
+At $N$ GPS sites we observe noisy (east, north) velocities
 
 $$
 y_i \in \mathbb{R}^2, \quad i=1,\dots,N.
 $$
 
-#### Inference parameters
-
-The PyMC model generates samples of values for the `celeri` parameters $\theta$ that plausibly fit the observed noisy velocities $y_i$.
-
-The model also infers a variance parameter $\sigma^2$.
-
-#### Likelihood
-
-We assume a Gaussian likelihood with shared variance $\sigma^2$:
+We model this noise with a shared variance parameter $\sigma^2$, such that the full likelihood is
 
 $$
 y_i \sim \mathcal{N}\left(v_\text{total, $i$}(\theta), \sigma^2 I_2\right).
 $$
 
-Here $y_i$ is the noisy observed datapoint (station), and $v_\text{total, i}(\theta)$ is the forward model prediction for station
-$i$, restricted to the horizontal $(x,y)$ directions.
+The MCMC sampler generates samples of values for $\theta$ that plausibly fit the observed noisy velocities $y_i$.
 
 ## Geophysical Model Components
 
@@ -189,7 +169,7 @@ $$
 
 Depending on the model configuration, we also support modeling the elastic slip
 field as a GP, instead of a coupling ratio. In this case, the elastic slip field
-itself** is given a GP prior and eigen-expansion:
+*itself* is given a GP prior and eigen-expansion:
 
 $$
 v_\text{e,fault}(s) \approx \sum_{i=1}^n \beta_i \, u_i(s),
@@ -216,7 +196,7 @@ Since all inequality constraints (e.g. on slip rates or coupling ratios) are
 enforced by bounding transforms rather than hard truncation, the posterior
 density is smooth and differentiable, so we can use gradient-based MCMC.
 
-The posterior is sampled with **HMC/NUTS** (via PyMC + nutpie). Since there are
+The posterior is sampled with **HMC/NUTS** (via PyMC + [nutpie](https://pymc-devs.github.io/nutpie/)). Since there are
 highly correlated parameters (e.g. slip on adjacent fault segments), we use the
 diagonal plus low-rank mass matrix adaptation scheme from nutpie.
 
