@@ -1,16 +1,16 @@
 In addition to the point estimates afforded by optimization, `celeri` also provides uncertainty 
-quantification via Markov Chain Monte Carlo (MCMC) with a probabilistic model. In this model, parameters 
+quantification via Markov Chain Monte Carlo (MCMC), which returns samples from a posterior probability 
+distribution over the parameters of interest, governed by a probabilistic model. In this model, parameters 
 of interest $\theta$ are given a joint prior distribution, $p(\theta)$, which is then combined with the 
-observed data to become a *posterior* distribution. Having a probability distribution over the parameters 
-of interest is what quantifies the uncertainty around the estimates returned by the model. The model is 
-composed of two parts: the prior, denoted $p(\theta)$, and a *likelihood* $p(x | \theta)$, corresponding 
-to the likelihood of observing data $x$ given  parameter values $\theta$. Multiplying these two components 
-together constitutes the (unnormalized) posterior density $p(x|\theta)p(\theta)$, which describes the full data generating 
+observed data to become a *posterior* distribution. The model is 
+composed of two parts: the prior, denoted $p(\theta)$, and a *likelihood* $p(v | \theta)$, corresponding 
+to the likelihood of observing data $v$ given parameter values $\theta$. Multiplying these two components 
+together constitutes the (unnormalized) posterior density $p(v|\theta)p(\theta)$, which describes the full data generating 
 process in the Bayesian paradigm: first, parameter values are drawn from the prior, and subsequently, 
 observations are drawn from the data distribution conditioned on those parameter values. 
 
-The geophysical *forward model* in `celeri` maps the geodynamic parameters (state vector)
-to predicted ground velocities at GPS stations. The predicted velocity field at the $N$ stations is
+The geophysical *forward model* in `celeri` maps the geodynamic parameters (state vector) $\theta$ 
+to predicted ground velocities $v$ at GPS stations. The predicted velocity field at the $N$ stations is
 
 $$
 v_\text{total}(\theta) \in \mathbb{R}^{2N},
